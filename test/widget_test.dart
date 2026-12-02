@@ -1,30 +1,60 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
+import 'package:flutter_test/flutter_test.dart';
 import 'package:basic_flutter_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  Future<void> tapKey(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(FilledButton, label));
     await tester.pump();
+  }
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  String displayValue(WidgetTester tester) {
+    return tester
+        .widget<Text>(find.byKey(const Key('calculator-display')))
+        .data!;
+  }
+
+  testWidgets('calculates chained operations in sequence', (tester) async {
+    await tester.pumpWidget(const CalculatorApp());
+
+    await tapKey(tester, '1');
+    await tapKey(tester, '+');
+    await tapKey(tester, '2');
+    await tapKey(tester, '×');
+    await tapKey(tester, '3');
+    await tapKey(tester, '=');
+
+    expect(displayValue(tester), '9');
+  });
+
+  testWidgets('supports decimals, delete, and clear', (tester) async {
+    await tester.pumpWidget(const CalculatorApp());
+
+    await tapKey(tester, '1');
+    await tapKey(tester, '2');
+    await tapKey(tester, 'DEL');
+    await tapKey(tester, '.');
+    await tapKey(tester, '5');
+
+    expect(displayValue(tester), '1.5');
+
+    await tapKey(tester, 'AC');
+    expect(displayValue(tester), '0');
+  });
+
+  testWidgets('shows an error for division by zero and recovers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const CalculatorApp());
+
+    await tapKey(tester, '8');
+    await tapKey(tester, '÷');
+    await tapKey(tester, '0');
+    await tapKey(tester, '=');
+
+    expect(displayValue(tester), 'Error');
+
+    await tapKey(tester, 'AC');
+    expect(displayValue(tester), '0');
   });
 }
